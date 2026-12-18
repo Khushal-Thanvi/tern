@@ -105,6 +105,14 @@ fn window_options(ws: Option<&Workspace>, cx: &App) -> WindowOptions {
     }
 }
 
+/// Make Tern the active app, unless a test drives it: tests send input straight to the windows, and a
+/// run shouldn't take the keyboard from the person at the Mac. (A window raised within Tern doesn't.)
+pub fn activate(cx: &mut App) {
+    if !crate::control::testing() {
+        cx.activate(true);
+    }
+}
+
 /// Show a workspace: focus its window if open, otherwise open one (closing `replace`, a welcome
 /// window, so the workspace takes its place).
 pub fn open_workspace(id: &str, replace: Option<AnyWindowHandle>, cx: &mut App) {
@@ -125,7 +133,7 @@ pub fn open_workspace(id: &str, replace: Option<AnyWindowHandle>, cx: &mut App) 
             if let Some(old) = replace {
                 close_window(old, cx);
             }
-            cx.activate(true);
+            activate(cx);
         }
         Err(e) => eprintln!("tern: could not open a window: {e}"),
     }
@@ -166,7 +174,7 @@ pub fn open_welcome(cx: &mut App) {
     let options = window_options(None, cx);
     if let Ok((handle, _)) = gpui_kit::open_window(options, cx, |window, cx| cx.new(|cx| WelcomeView::new(window, cx))) {
         cx.global_mut::<AppState>().windows.push((handle, None));
-        cx.activate(true);
+        activate(cx);
     }
 }
 
